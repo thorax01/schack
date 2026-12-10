@@ -2,7 +2,7 @@
 // Strategi "nätverk först": med uppkoppling hämtas alltid senaste versionen,
 // utan uppkoppling används den sparade kopian.
 
-var CACHE = "schack-v2";
+var CACHE = "schack-v3";
 var FILES = [
   "./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "js/spel.js", "js/schack.js", "js/ai.js", "js/pjaser.js", "js/ljud.js",

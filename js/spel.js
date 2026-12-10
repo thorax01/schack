@@ -26,6 +26,14 @@ renderare.toneMappingExposure = 1.0;
 
 const scen = new THREE.Scene();
 scen.background = new THREE.Color(0x17100b);
+const bordMat = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.8 });
+
+// Ljus bakgrund när datorn spelar svart, så att de svarta pjäserna syns tydligt mot den.
+function satsBakgrund(ljus) {
+  scen.background.set(ljus ? 0xe4d6c0 : 0x17100b);
+  bordMat.color.set(ljus ? 0xd6c3a4 : 0x2a1c12);
+  document.body.style.background = ljus ? "#e4d6c0" : "#17100b";
+}
 {
   // Mjukt miljöljus (för glansen i pjäserna): ett rum med några ljuspaneler
   const pmrem = new THREE.PMREMGenerator(renderare);
@@ -44,6 +52,10 @@ scen.background = new THREE.Color(0x17100b);
 scen.add(new THREE.HemisphereLight(0xfff0dd, 0x3a2a1c, 0.7));
 const sol = new THREE.DirectionalLight(0xfff1dc, 2.4);
 sol.position.set(-4, 12, 6);
+// Motljus bakifrån som ritar ut konturerna på pjäserna
+const motljus = new THREE.DirectionalLight(0xfff0e0, 1.3);
+motljus.position.set(3, 7, -9);
+scen.add(motljus);
 sol.castShadow = true;
 sol.shadow.mapSize.set(snabb ? 1024 : 2048, snabb ? 1024 : 2048);
 Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 30 });
@@ -103,7 +115,7 @@ function ritaBrad() {
   brad.position.y = -0.2;
   brad.receiveShadow = true; brad.castShadow = true;
   scen.add(brad);
-  const bord = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.8 }));
+  const bord = new THREE.Mesh(new THREE.CircleGeometry(30, 64), bordMat);
   bord.rotation.x = -Math.PI / 2; bord.position.y = -0.4;
   bord.receiveShadow = true;
   scen.add(bord);
@@ -174,7 +186,8 @@ function rockadHinder(sida) {
 // ---------- Pjäser ----------
 const pjasMat = {
   w: new THREE.MeshPhysicalMaterial({ color: 0xf2e6d2, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.3 }),
-  b: new THREE.MeshPhysicalMaterial({ color: 0x2b201a, roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.15 }),
+  // svarta pjäser: lite ljusare ton och en mjuk ljuskant (sheen) så att formen syns även på mörka rutor
+  b: new THREE.MeshPhysicalMaterial({ color: 0x382a22, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.15, sheen: 1, sheenColor: 0x9a8270, sheenRoughness: 0.45 }),
 };
 const valdMat = {
   w: pjasMat.w.clone(), b: pjasMat.b.clone(),
@@ -308,6 +321,8 @@ function nyttParti() {
 }
 
 function startaParti() {
+  satsBakgrund(parti.spelare === "w");
+  motljus.position.set(3, 7, parti.spelare === "w" ? -9 : 9);
   s = franFen(parti.fens[parti.fens.length - 1]);
   vald = -1; valdaDrag = []; tipsDrag = null;
   byggPjaser();
@@ -606,6 +621,7 @@ function visaMeny() {
   }
   // visa det sparade partiet (eller startställningen) på brädet bakom menyn
   parti = kan ? sparat : null;
+  satsBakgrund(!parti || parti.spelare === "w");
   s = franFen(kan ? sparat.fens[sparat.fens.length - 1] : START);
   byggPjaser();
   visaMarkorer([]);

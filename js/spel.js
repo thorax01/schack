@@ -1,7 +1,7 @@
 // Schack – huvudfilen: 3D-brädet, pjäserna, att välja och flytta, datorn, sparade partier och menyerna.
 
 import * as THREE from "three";
-import { START, franFen, tillFen, lagligaDrag, gor, iSchack, dragNamn, forLiteMaterial, rutNamn, farg, ARVARDE } from "./schack.js";
+import { START, franFen, tillFen, lagligaDrag, gor, iSchack, angripen, dragNamn, forLiteMaterial, rutNamn, farg, ARVARDE } from "./schack.js";
 import { pjasGeometri } from "./pjaser.js";
 import * as ljud from "./ljud.js";
 
@@ -129,11 +129,46 @@ function visaMarkorer(drag) {
   for (const d of drag) {
     if (sett.has(d.t)) continue;
     sett.add(d.t);
-    const m = new THREE.Mesh(d.x ? ringGeo : prickGeo, markMat);
+    const rockad = d.k === "OO" || d.k === "OOO";
+    const m = new THREE.Mesh(d.x || rockad ? ringGeo : prickGeo, rockad ? rockadMat : markMat);
     m.position.copy(ruta3d(d.t)).setY(0.008);
     m.renderOrder = 2;
     scen.add(m); markorer.push(m);
+    if (rockad) {
+      // markera även tornet, som också går att trycka på
+      const torn = d.k === "OO" ? d.t + 1 : d.t - 2;
+      const r = new THREE.Mesh(ringGeo, rockadMat);
+      r.position.copy(ruta3d(torn)).setY(0.008);
+      r.renderOrder = 2;
+      scen.add(r); markorer.push(r);
+    }
   }
+}
+const rockadMat = new THREE.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.9, depthWrite: false });
+
+// Statusrad när kungen är vald: berätta om rockad går eller varför inte
+function rockadText() {
+  const kan = valdaDrag.filter((d) => d.k === "OO" || d.k === "OOO");
+  if (kan.length) return "Rockad: tryck på tornet med gul ring";
+  if (s.kung[parti.spelare] !== (parti.spelare === "w" ? 60 : 4) || !(s.rock & (parti.spelare === "w" ? 3 : 12))) return "Ingen rockad – kungen har redan flyttat";
+  const skal = [rockadHinder("OO"), rockadHinder("OOO")].filter(Boolean);
+  return skal.length ? "Ingen rockad – " + skal[0] : "Kungen vald";
+}
+
+// Varför går det inte att rockera åt ena hållet? Returnerar en förklaring, eller null om det går.
+function rockadHinder(sida) {
+  const vit = parti.spelare === "w", hem = vit ? 60 : 4, mot = vit ? "b" : "w";
+  const kort = sida === "OO";
+  const tornRuta = kort ? hem + 3 : hem - 4;
+  const ratt = kort ? (vit ? 1 : 4) : (vit ? 2 : 8);
+  if (s.kung[parti.spelare] !== hem || !(s.rock & 3 * (vit ? 1 : 4))) return "kungen har redan flyttat";
+  if (!(s.rock & ratt) || s.b[tornRuta] !== (vit ? "R" : "r")) return "tornet har flyttat";
+  const mellan = kort ? [hem + 1, hem + 2] : [hem - 1, hem - 2, hem - 3];
+  if (mellan.some((r) => s.b[r])) return "pjäser står i vägen";
+  if (iSchack(s)) return "du står i schack";
+  const passerar = kort ? [hem + 1, hem + 2] : [hem - 1, hem - 2];
+  if (passerar.some((r) => angripen(s, r, mot))) return "kungen skulle gå över en hotad ruta";
+  return null;
 }
 
 // ---------- Pjäser ----------
@@ -455,6 +490,11 @@ function valjRuta(i) {
     const mojliga = valdaDrag.filter((d) => d.t === i);
     if (mojliga.length === 1) { goraDrag(mojliga[0]); return; }
     if (mojliga.length > 1) { fragaBefordran(mojliga); return; }
+    // Rockad: kungen vald och man trycker på ett eget torn
+    if (s.b[vald].toUpperCase() === "K" && s.b[i] && s.b[i].toUpperCase() === "R" && farg(s.b[i]) === parti.spelare) {
+      const rockad = valdaDrag.find((d) => d.k === ((i & 7) > (vald & 7) ? "OO" : "OOO"));
+      if (rockad) { goraDrag(rockad); return; }
+    }
   }
   if (s.b[i] && farg(s.b[i]) === parti.spelare) {
     if (vald === i) { vald = -1; valdaDrag = []; }
@@ -512,6 +552,7 @@ function uppdateraVisning() {
   if (parti.slut) st.textContent = parti.slut.typ === "matt" || parti.slut.typ === "uppgivet"
     ? (parti.slut.vinnare === parti.spelare ? "Du vann!" : "Datorn vann") : "Remi";
   else if (tanker) st.textContent = "Datorn tänker";
+  else if (s.tur === parti.spelare && vald >= 0 && s.b[vald].toUpperCase() === "K" && !parti.slut) st.textContent = rockadText();
   else if (s.tur === parti.spelare) st.textContent = schack ? "Schack! Din tur" : tipsDrag ? "Tips: " + rutNamn(tipsDrag.f) + " → " + rutNamn(tipsDrag.t) : "Din tur";
   else st.textContent = schack ? "Schack!" : "Datorns tur";
 
@@ -544,7 +585,7 @@ function uppdateraVisning() {
 }
 
 // ---------- Menyer ----------
-const paneler = ["meny", "nytt", "hjalp", "inst", "paus", "befordran", "slut"];
+const paneler = ["meny", "nytt", "hjalp", "regler", "inst", "paus", "befordran", "slut"];
 let tillbakaTill = "meny";
 function visaPanel(id) {
   for (const p of paneler) $(p).hidden = p !== id;
@@ -619,6 +660,8 @@ $("knappFortsattParti").onclick = () => { ljud.startaLjud(); parti = hamtaParti(
 $("knappHjalp").onclick = () => { tillbakaTill = "meny"; visaPanel("hjalp"); };
 $("knappInst").onclick = () => { tillbakaTill = "meny"; visaPanel("inst"); };
 $("knappPausInst").onclick = () => { tillbakaTill = "paus"; visaPanel("inst"); };
+$("knappRegler").onclick = () => { tillbakaTill = "meny"; visaPanel("regler"); $("regler").scrollTop = 0; };
+$("knappPausRegler").onclick = () => { tillbakaTill = "paus"; visaPanel("regler"); $("regler").scrollTop = 0; };
 $("knappPaus").onclick = pausa;
 $("knappFortsatt").onclick = fortsatt;
 $("knappTillMeny").onclick = visaMeny;

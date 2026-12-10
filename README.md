@@ -10,6 +10,9 @@ välj *Lägg till på startskärmen*. Spelet fungerar sedan utan uppkoppling.
 
 - **Nytt parti:** välj om du spelar vit, svart eller slump, och hur svår datorn ska vara
   (Nybörjare, Lätt, Medel, Svår).
+- **Rockad:** tryck på kungen. Går rockad syns gula ringar på tornet och på kungens målruta –
+  tryck på tornet (eller ringen). Går den inte står det varför högst upp. Menyn har en sida
+  med alla schackregler, där rockaden förklaras steg för steg.
 - **Flytta:** tryck på en egen pjäs. Prickar visar vart den kan gå, ringar vad den kan
   slå. Tryck sedan på rutan. Vid bondeförvandling väljer du pjäs.
 - **Ångra ↶** tar tillbaka ditt senaste drag och datorns svar.

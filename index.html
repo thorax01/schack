@@ -63,7 +63,7 @@
   #hud button { pointer-events: auto; width: 44px; height: 44px; padding: 0; font-size: 18px; border-radius: 14px; background: rgba(30, 20, 14, 0.75); flex-shrink: 0; }
   #status {
     flex: 1; text-align: center; font-weight: 700; font-size: 16px; padding: 10px 8px; border-radius: 14px;
-    background: rgba(30, 20, 14, 0.75); border: 1px solid var(--kant); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: rgba(30, 20, 14, 0.75); border: 1px solid var(--kant); min-width: 0; line-height: 1.2; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 8px;
   }
   #status.tanker::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: prickar 1.2s steps(4) infinite; }
   @keyframes prickar { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
@@ -84,6 +84,13 @@
 
   #befordran .val-pjas { display: flex; justify-content: center; gap: 10px; }
   #befordran .val-pjas button { font-size: 42px; width: 70px; height: 76px; padding: 0; line-height: 1; }
+  .regeltext { text-align: left; font-size: 14.5px; line-height: 1.5; margin-bottom: 14px; }
+  .regeltext h3 { margin: 16px 0 4px; font-size: 17px; color: var(--accent2); font-family: Georgia, serif; }
+  .regeltext p { margin: 6px 0; }
+  .regeltext ol { margin: 4px 0 8px; padding-left: 22px; }
+  .rockadbild { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.25); }
+  .rockadbild span { display: block; font-size: 12px; color: var(--dov); }
+  .rockadbild code { font-size: 22px; letter-spacing: 0.08em; font-family: "Segoe UI Symbol", system-ui, sans-serif; }
   #felruta { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #eee; }
 </style>
 <script type="importmap">
@@ -111,6 +118,7 @@
     <button class="huvud" id="knappFortsattParti" hidden>Fortsätt parti<small id="fortsattInfo"></small></button>
     <button class="huvud" id="knappNytt">Nytt parti</button>
     <button id="knappHjalp">Så spelar du</button>
+    <button id="knappRegler">Schackreglerna</button>
     <button id="knappInst">Inställningar</button>
   </div>
 </section>
@@ -133,9 +141,57 @@
     <b>Ångra ↶</b> tar tillbaka ditt senaste drag (och datorns svar).<br>
     <b>Tips 💡</b> visar ett bra drag.<br><br>
     <b>Paus ❚❚:</b> partiet sparas. Du kan stänga appen och välja <i>Fortsätt parti</i> senare – även flera dagar efteråt. Partiet sparas också automatiskt efter varje drag.<br><br>
-    Alla regler gäller: rockad, en passant, bondeförvandling (du får välja pjäs), schack matt, patt, och remi vid trefaldig upprepning, 50-dragsregeln eller för lite material.<br><br>
+    <b>Rockad:</b> tryck på kungen. Går rockad syns gula ringar – tryck på tornet (eller ringen bredvid kungen). Går den inte står det varför högst upp. Mer under <i>Schackreglerna</i> i menyn.<br><br>
     Draglistan längst ner använder svenska bokstäver: K kung, D dam, T torn, L löpare, S springare.
   </p>
+  <button class="huvud" data-tillbaka>Tillbaka</button>
+</section>
+
+<section class="panel" id="regler" hidden>
+  <h2>Schackreglerna</h2>
+  <div class="regeltext">
+    <h3>Målet</h3>
+    <p>Sätt motståndarens kung <b>schack matt</b>: kungen är hotad (står i schack) och det finns inget drag som räddar den.</p>
+
+    <h3>Så går pjäserna</h3>
+    <p><b>♔ Kung</b> – ett steg åt vilket håll som helst. Får aldrig ställa sig där den kan slås.<br>
+    <b>♕ Dam</b> – hur långt som helst rakt eller diagonalt.<br>
+    <b>♖ Torn</b> – hur långt som helst rakt (framåt, bakåt, åt sidan).<br>
+    <b>♗ Löpare</b> – hur långt som helst diagonalt. Stannar alltid på samma färg.<br>
+    <b>♘ Springare</b> – ett "L": två steg åt ett håll och ett åt sidan. Den enda pjäsen som kan hoppa över andra.<br>
+    <b>♙ Bonde</b> – ett steg rakt fram (två steg från startraden), men slår snett framåt.</p>
+    <p>Ingen pjäs utom springaren kan gå över andra pjäser. Man slår genom att flytta till rutan där motståndarens pjäs står.</p>
+
+    <h3 id="rockadRubrik">Rockad – kungen i säkerhet</h3>
+    <p>Rockad är det enda draget där man flyttar två pjäser på en gång: <b>kungen går två steg åt sidan mot ett torn, och tornet hoppar över kungen</b> och ställer sig på andra sidan om den.</p>
+    <div class="rockadbild" aria-hidden="true">
+      <div><span>Före</span><code>♖ · · · ♔ · · ♖</code></div>
+      <div><span>Kort rockad (mot närmaste tornet)</span><code>♖ · · · · ♖ ♔ ·</code></div>
+      <div><span>Lång rockad (mot bortre tornet)</span><code>· · ♔ ♖ · · · ♖</code></div>
+    </div>
+    <p><b>Så gör du här:</b> tryck på kungen. Om rockad går syns <b>gula ringar</b> på tornet och på rutan dit kungen hamnar. Tryck på tornet (eller på ringen) – så flyttas båda pjäserna.</p>
+    <p><b>Rockad går bara om</b></p>
+    <ol>
+      <li>varken kungen eller det tornet har flyttat tidigare i partiet,</li>
+      <li>alla rutor mellan kungen och tornet är tomma,</li>
+      <li>kungen inte står i schack just nu,</li>
+      <li>kungen inte går över eller hamnar på en ruta som motståndaren hotar.</li>
+    </ol>
+    <p>Om du trycker på kungen och rockad inte går, står det högst upp på skärmen varför.</p>
+    <p><b>Tips:</b> rockera tidigt. Flytta först ut springaren och löparen som står mellan kungen och tornet, sedan kan du göra kort rockad – det är oftast det tryggaste för kungen.</p>
+
+    <h3>En passant</h3>
+    <p>Om en motståndarbonde går två steg och hamnar precis bredvid din bonde, får din bonde slå den snett framåt som om den bara gått ett steg – men bara i draget direkt efter.</p>
+
+    <h3>Bondeförvandling</h3>
+    <p>När en bonde når sista raden byts den mot en dam, ett torn, en löpare eller en springare – du väljer. Nästan alltid väljer man dam.</p>
+
+    <h3>Oavgjort (remi)</h3>
+    <p><b>Patt</b> – den som är på tur har inget lagligt drag men står inte i schack.<br>
+    <b>Upprepning</b> – samma ställning har uppstått tre gånger.<br>
+    <b>50 drag</b> – 50 drag var utan att någon slagit en pjäs eller flyttat en bonde.<br>
+    <b>För lite material</b> – ingen kan göra matt, t.ex. bara kung mot kung.</p>
+  </div>
   <button class="huvud" data-tillbaka>Tillbaka</button>
 </section>
 
@@ -153,6 +209,7 @@
   <p class="under">Partiet är sparat. Du kan stänga appen och fortsätta senare från menyn.</p>
   <div class="knappar">
     <button class="huvud" id="knappFortsatt">Fortsätt spela</button>
+    <button id="knappPausRegler">Schackreglerna</button>
     <button id="knappPausInst">Inställningar</button>
     <button id="knappGeUpp">Ge upp</button>
     <button id="knappTillMeny">Till menyn</button>

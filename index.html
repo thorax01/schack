@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Schack</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2a1d14">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    color-scheme: dark;
+    --panel: rgba(34, 24, 18, 0.84);
+    --kant: rgba(255, 230, 200, 0.16);
+    --text: #f6ecdf;
+    --dov: #bfa991;
+    --accent: #e9b46a;
+    --accent2: #f7d9a0;
+    --knapp: rgba(255, 240, 220, 0.08);
+    --knapp-tryck: rgba(255, 240, 220, 0.18);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #17100b; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+  #duk { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  [hidden] { display: none !important; }
+
+  .panel {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(380px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow-y: auto;
+    padding: 24px 22px 22px; text-align: center;
+    background: var(--panel); border: 1px solid var(--kant); border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    animation: in 0.3s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  @keyframes in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } }
+  h1 { margin: 0; font-size: 48px; font-weight: 800; letter-spacing: 0.03em; color: var(--accent2); font-family: Georgia, "Times New Roman", serif; }
+  h1 span { font-size: 0.8em; }
+  h2 { margin: 0 0 14px; font-size: 24px; font-family: Georgia, serif; }
+  .under { margin: 4px 0 18px; color: var(--dov); font-size: 15px; line-height: 1.4; }
+  .knappar { display: flex; flex-direction: column; gap: 10px; }
+  button {
+    font: inherit; color: var(--text); border: 1px solid var(--kant); background: var(--knapp);
+    border-radius: 15px; padding: 13px 16px; font-size: 17px; font-weight: 600; cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  button:active { transform: scale(0.97); background: var(--knapp-tryck); }
+  button.huvud { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #2a1a0c; border: none; font-weight: 800; font-size: 19px; }
+  button small { display: block; font-weight: 500; font-size: 13px; opacity: 0.75; }
+  .inst-rad { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; text-align: left; }
+  .inst-rad > span { font-weight: 600; }
+  .val { display: flex; gap: 3px; background: var(--knapp); border-radius: 14px; padding: 3px; border: 1px solid var(--kant); flex-wrap: wrap; justify-content: flex-end; }
+  .val button { border: none; background: transparent; padding: 8px 11px; font-size: 14px; border-radius: 11px; }
+  .val button.vald { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #2a1a0c; }
+  .tips-text { font-size: 13px; color: var(--dov); text-align: left; margin: 4px 0 14px; line-height: 1.45; }
+  .stor { font-size: 44px; line-height: 1; margin: 2px 0 8px; }
+
+  #hud { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 10px 0; pointer-events: none; }
+  #hudRad { display: flex; align-items: center; gap: 8px; }
+  #hud button { pointer-events: auto; width: 44px; height: 44px; padding: 0; font-size: 18px; border-radius: 14px; background: rgba(30, 20, 14, 0.75); flex-shrink: 0; }
+  #status {
+    flex: 1; text-align: center; font-weight: 700; font-size: 16px; padding: 10px 8px; border-radius: 14px;
+    background: rgba(30, 20, 14, 0.75); border: 1px solid var(--kant); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #status.tanker::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: prickar 1.2s steps(4) infinite; }
+  @keyframes prickar { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  #status.schack { background: rgba(150, 30, 20, 0.8); }
+  .slagna { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 17px; line-height: 1.05; text-shadow: 0 1px 2px #000; min-height: 20px; padding: 0 4px; }
+  .slagna > span { letter-spacing: -0.14em; max-width: 50%; overflow-wrap: anywhere; }
+  #slagnaDu { text-align: right; }
+  .slagna b { font-size: 13px; font-weight: 700; color: var(--accent2); margin-left: 6px; letter-spacing: 0; }
+
+  #draglista {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px);
+    display: flex; gap: 12px; overflow-x: auto; white-space: nowrap; font-size: 15px; color: var(--dov);
+    background: linear-gradient(0deg, rgba(20, 13, 9, 0.9), rgba(20, 13, 9, 0)); scrollbar-width: none;
+  }
+  #draglista::-webkit-scrollbar { display: none; }
+  #draglista .nr { color: #8a7560; margin-right: 4px; }
+  #draglista .sist { color: var(--accent2); font-weight: 700; }
+
+  #befordran .val-pjas { display: flex; justify-content: center; gap: 10px; }
+  #befordran .val-pjas button { font-size: 42px; width: 70px; height: 76px; padding: 0; line-height: 1; }
+  #felruta { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #eee; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./lib/three/three.module.js", "three/addons/": "./lib/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="duk"></canvas>
+
+<div id="hud" hidden>
+  <div id="hudRad">
+    <button id="knappPaus" aria-label="Paus">❚❚</button>
+    <div id="status">Din tur</div>
+    <button id="knappAngra" aria-label="Ångra drag">↶</button>
+    <button id="knappTips" aria-label="Tips">💡</button>
+  </div>
+  <div class="slagna"><span id="slagnaDator"></span><span id="slagnaDu"></span></div>
+</div>
+<div id="draglista" hidden></div>
+
+<section class="panel" id="meny" hidden>
+  <h1><span>♞</span> Schack</h1>
+  <p class="under">Spela mot datorn. Partiet sparas efter varje drag, så du kan pausa och fortsätta när du vill.</p>
+  <div class="knappar">
+    <button class="huvud" id="knappFortsattParti" hidden>Fortsätt parti<small id="fortsattInfo"></small></button>
+    <button class="huvud" id="knappNytt">Nytt parti</button>
+    <button id="knappHjalp">Så spelar du</button>
+    <button id="knappInst">Inställningar</button>
+  </div>
+</section>
+
+<section class="panel" id="nytt" hidden>
+  <h2>Nytt parti</h2>
+  <div class="inst-rad"><span>Du spelar</span><div class="val" data-val="farg"><button data-v="w">Vit</button><button data-v="b">Svart</button><button data-v="slump">Slump</button></div></div>
+  <div class="inst-rad"><span>Datorn</span><div class="val" data-val="niva"><button data-v="1">Nybörjare</button><button data-v="2">Lätt</button><button data-v="3">Medel</button><button data-v="4">Svår</button></div></div>
+  <p class="tips-text" id="nivaText"></p>
+  <div class="knappar">
+    <button class="huvud" id="knappStarta">Starta</button>
+    <button data-tillbaka>Tillbaka</button>
+  </div>
+</section>
+
+<section class="panel" id="hjalp" hidden>
+  <h2>Så spelar du</h2>
+  <p class="tips-text">
+    <b>Flytta:</b> tryck på en av dina pjäser. Prickarna visar vart den kan gå, ringarna visar vad du kan slå. Tryck sedan på rutan.<br><br>
+    <b>Ångra ↶</b> tar tillbaka ditt senaste drag (och datorns svar).<br>
+    <b>Tips 💡</b> visar ett bra drag.<br><br>
+    <b>Paus ❚❚:</b> partiet sparas. Du kan stänga appen och välja <i>Fortsätt parti</i> senare – även flera dagar efteråt. Partiet sparas också automatiskt efter varje drag.<br><br>
+    Alla regler gäller: rockad, en passant, bondeförvandling (du får välja pjäs), schack matt, patt, och remi vid trefaldig upprepning, 50-dragsregeln eller för lite material.<br><br>
+    Draglistan längst ner använder svenska bokstäver: K kung, D dam, T torn, L löpare, S springare.
+  </p>
+  <button class="huvud" data-tillbaka>Tillbaka</button>
+</section>
+
+<section class="panel" id="inst" hidden>
+  <h2>Inställningar</h2>
+  <div class="inst-rad"><span>Vy</span><div class="val" data-inst="vy"><button data-v="3d">3D</button><button data-v="brant">Brant</button><button data-v="ovan">Ovanifrån</button></div></div>
+  <div class="inst-rad"><span>Visa möjliga drag</span><div class="val" data-inst="hjalp"><button data-v="pa">På</button><button data-v="av">Av</button></div></div>
+  <div class="inst-rad"><span>Ljud</span><div class="val" data-inst="ljud"><button data-v="pa">På</button><button data-v="av">Av</button></div></div>
+  <div class="inst-rad"><span>Grafik</span><div class="val" data-inst="grafik"><button data-v="snygg">Snygg</button><button data-v="snabb">Snabb</button></div></div>
+  <button class="huvud" data-tillbaka>Klar</button>
+</section>
+
+<section class="panel" id="paus" hidden>
+  <h2>Paus</h2>
+  <p class="under">Partiet är sparat. Du kan stänga appen och fortsätta senare från menyn.</p>
+  <div class="knappar">
+    <button class="huvud" id="knappFortsatt">Fortsätt spela</button>
+    <button id="knappPausInst">Inställningar</button>
+    <button id="knappGeUpp">Ge upp</button>
+    <button id="knappTillMeny">Till menyn</button>
+  </div>
+</section>
+
+<section class="panel" id="befordran" hidden>
+  <h2>Bonden blir</h2>
+  <div class="val-pjas" id="befordranVal"></div>
+</section>
+
+<section class="panel" id="slut" hidden>
+  <div class="stor" id="slutIkon">♚</div>
+  <h2 id="slutRubrik">Schack matt</h2>
+  <p class="under" id="slutText"></p>
+  <div class="knappar">
+    <button class="huvud" id="knappIgen">Nytt parti</button>
+    <button id="knappSeBrad">Titta på brädet</button>
+    <button id="knappSlutMeny">Till menyn</button>
+  </div>
+</section>
+
+<script type="module" src="js/spel.js"></script>
+<script>
+  window.addEventListener("error", function (e) {
+    if (document.getElementById("felruta")) return;
+    var d = document.createElement("div"); d.id = "felruta";
+    d.textContent = "Något gick fel: " + (e.message || e) + " – prova att ladda om sidan.";
+    document.body.appendChild(d);
+  });
+</script>
+</body>
+</html>
